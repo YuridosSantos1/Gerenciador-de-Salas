@@ -1,0 +1,31 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: room_db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_password_123
+      POSTGRES_DB: rooms_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  web:
+    build: .
+    container_name: room_api
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres_password_123@db:5432/rooms_db
+      - SECRET_KEY=c3e390c1f516a2468d6efcb1c49b9cd2722b51239f1ff499691bf7dc23abf600
+      - ACCESS_TOKEN_EXPIRE_MINUTES=120
+    depends_on:
+      - db
+
+volumes:
+  postgres_data:

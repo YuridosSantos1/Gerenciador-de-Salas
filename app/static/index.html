@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RoomSync - Gerenciamento de Salas em Tempo Real</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <!-- CABEÇALHO -->
+    <header>
+        <div class="logo">
+            <span>⚡</span> Toca D20
+        </div>
+        <div id="header-user-info" class="user-badge hidden">
+            <span>Conectado como <strong id="logged-username">yuri</strong></span>
+            <div class="status-dot"></div>
+            <button id="btn-logout" class="btn-logout">Sair</button>
+        </div>
+    </header>
+
+    <!-- ÁREA PRINCIPAL -->
+    <main>
+        <div class="container">
+
+            <!-- 1. TELA DE AUTENTICAÇÃO (LOGIN / REGISTRO) -->
+            <div id="auth-panel" class="glass-card auth-box">
+                <h2 id="auth-title">Entrar na Conta</h2>
+                
+                <form id="auth-form">
+                    <div class="form-group">
+                        <label for="username">Nome de Usuário</label>
+                        <input type="text" id="username" class="form-control" placeholder="Ex: yuri_dev" required minlength="3">
+                    </div>
+                    <div class="form-group">
+                        <label for="password">Senha</label>
+                        <input type="password" id="password" class="form-control" placeholder="••••••••" required minlength="4">
+                    </div>
+                    <button type="submit" id="btn-auth-submit" class="btn">
+                        Acessar Conta
+                    </button>
+                </form>
+
+                <p class="auth-toggle">
+                    Não tem uma conta? <span id="toggle-auth-mode">Cadastre-se</span>
+                </p>
+            </div>
+
+            <!-- 2. PAINEL DE SALAS (DASHBOARD) -->
+            <div id="dashboard-panel" class="glass-card hidden">
+                <div class="dashboard-grid">
+                    
+                    <!-- Lado Esquerdo: Gerenciamento (Criar / Entrar) -->
+                    <div class="dashboard-controls">
+                        
+                        <!-- Bloco Criar Sala -->
+                        <div style="margin-bottom: 2rem;">
+                            <h3 class="section-title"><span>🏠</span> Criar Nova Sala</h3>
+                            <form id="create-room-form">
+                                <div class="form-group">
+                                    <label for="new-room-name">Nome da Sala</label>
+                                    <input type="text" id="new-room-name" class="form-control" placeholder="Sala de Projetos / Guilda RPG" required minlength="2">
+                                </div>
+                                <button type="submit" class="btn">Criar Sala</button>
+                            </form>
+                        </div>
+
+                        <!-- Bloco Entrar por Código -->
+                        <div>
+                            <h3 class="section-title"><span>🔑</span> Entrar com Código PIN</h3>
+                            <form id="join-room-form">
+                                <div class="form-group">
+                                    <label for="room-pin">Código PIN da Sala</label>
+                                    <input type="text" id="room-pin" class="form-control" placeholder="EX: A1B2C3" required maxlength="6" minlength="6" style="text-transform: uppercase; font-family: monospace; letter-spacing: 2px; text-align: center; font-size: 1.2rem;">
+                                </div>
+                                <button type="submit" class="btn btn-secondary">Ingressar</button>
+                            </form>
+                        </div>
+
+                    </div>
+
+                    <!-- Lado Direito: Listagem de Salas Ativas -->
+                    <div class="dashboard-list">
+                        <h3 class="section-title"><span>🌐</span> Salas Ativas no Sistema</h3>
+                        <div id="rooms-list-container" class="rooms-list">
+                            <!-- Inserido dinamicamente via JS -->
+                            <div class="text-center" style="color: var(--text-muted); padding-top: 2rem;">
+                                Nenhuma sala ativa no momento. Seja o primeiro a criar uma!
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- 3. ÁREA DA SALA ATIVA (WORKSPACE COM CHAT & WEBSOCKET) -->
+            <div id="room-panel" class="glass-card hidden">
+                <div class="room-workspace">
+                    
+                    <!-- Sidebar: Lista de Integrantes -->
+                    <div class="workspace-sidebar">
+                        <h3 class="section-title"><span>👥</span> Participantes</h3>
+                        <div id="members-container" class="members-container">
+                            <!-- Carregado via REST API e atualizado via WS -->
+                        </div>
+                    </div>
+
+                    <!-- Área do Chat e Ações Sincronizadas -->
+                    <div class="workspace-chat-area">
+                        <div class="room-header">
+                            <div class="room-title-info">
+                                <h3 id="active-room-name">Nome da Sala</h3>
+                                <p>Código: <span id="active-room-code" class="room-code-tag">------</span> | Criador: <span id="active-room-host" style="font-weight: 500;">...</span></p>
+                            </div>
+                            <button id="btn-leave-room" class="btn btn-sm btn-leave">Sair da Sala</button>
+                        </div>
+
+                        <!-- Histórico de Mensagens / Eventos -->
+                        <div id="chat-messages" class="chat-messages">
+                            <!-- Mensagens normais e alertas do sistema entram aqui -->
+                        </div>
+
+                        <!-- Barra inferior de ações rápidas (Ex: Lançar Dados) -->
+                        <div class="actions-drawer">
+                            <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 500;">Ações Rápidas:</span>
+                            <button class="dice-btn" onclick="rollDice(6)">🎲 D6</button>
+                            <button class="dice-btn" onclick="rollDice(20)">🎲 D20</button>
+                            <button class="dice-btn" onclick="rollDice(100)">🎲 D100</button>
+                        </div>
+
+                        <!-- Campo de digitação de chat -->
+                        <form id="chat-form" class="chat-input-bar">
+                            <input type="text" id="chat-message-input" class="form-control" placeholder="Digite uma mensagem para a sala..." required autocomplete="off">
+                            <button type="submit" class="btn btn-sm" style="width: auto; padding: 0 1.5rem;">Enviar</button>
+                        </form>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- NOTIFICAÇÕES TOAST -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>
